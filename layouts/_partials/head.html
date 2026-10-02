@@ -58,4 +58,18 @@
       } catch (e) {}
     })();
   </script>
+  {{- if .IsHome }}
+  <script>
+    // Homepage boot screen: once per session, never with reduced motion.
+    // ?boot forces a replay. See _partials/boot.html.
+    (function () {
+      try {
+        var force = /[?&]boot(=|&|$)/.test(location.search);
+        if (!force && (sessionStorage.getItem('booted') ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        document.documentElement.classList.add('booting');
+      } catch (e) {}
+    })();
+  </script>
+  {{- end }}
 </head>

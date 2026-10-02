@@ -1,0 +1,140 @@
+{{- /* Homepage boot screen. Hidden unless the inline script in head.html has
+       added html.booting, so it never shows without JavaScript, with reduced
+       motion, or twice in one session. Append ?boot to the URL to replay it. */}}
+<div class="boot" aria-hidden="true">
+  <div class="boot-hud">
+    <span class="boot-hud-tl">AC//{{ now.Year }}</span>
+    <span class="boot-hud-br">SYS.BOOT v1.0</span>
+  </div>
+
+  <div class="boot-frame">
+    <div class="boot-panel">
+      <div class="boot-bar">
+        <span class="boot-tag">AC</span>
+        <span>Secure boot</span>
+        <span class="boot-bar-right">austincinfosec.com</span>
+      </div>
+
+      <div class="boot-main">
+        <p class="boot-kicker">// identity</p>
+        <div class="boot-title" data-text="{{ site.Title }}">{{ site.Title }}</div>
+
+        <ol class="boot-log">
+          <li><span>init secure_boot</span><b>[ OK ]</b></li>
+          <li><span>mount /blog /projects /certs</span><b>[ OK ]</b></li>
+          <li><span>verify cert chain :: AZ-104</span><b>[ OK ]</b></li>
+          <li><span>resolve dns via unbound</span><b>[ OK ]</b></li>
+          <li><span>decrypt profile.enc</span><b>[ OK ]</b></li>
+          <li><span>scan for intruders</span><b>[ 0 FOUND ]</b></li>
+        </ol>
+
+        <div class="boot-progress"></div>
+        <div class="boot-meta">
+          <span>Syncing portfolio</span>
+          <span class="boot-pct">000%</span>
+        </div>
+
+        <div class="boot-granted">
+          <span>Access granted</span>
+          <span class="boot-granted-id">ID-0x2077</span>
+        </div>
+      </div>
+
+      <div class="boot-stripes"></div>
+
+      <div class="boot-foot">
+        <span class="boot-barcode"></span>
+        <span class="boot-foot-id">Node 07 // Online</span>
+        <span class="boot-skip">Press any key to skip</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Boot sequence: log lines tick in, the name decrypts, the bar fills,
+  // "access granted" flashes, then a CRT switch-off reveals the page.
+  (function () {
+    var root = document.documentElement;
+    var boot = document.querySelector('.boot');
+    if (!boot || !root.classList.contains('booting')) {
+      if (boot) boot.remove();
+      return;
+    }
+
+    var DURATION = 2000;   // log + progress, ms
+    var HOLD = 650;        // time on "access granted" before switching off
+    var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$<>/\\';
+
+    var lines = boot.querySelectorAll('.boot-log li');
+    var title = boot.querySelector('.boot-title');
+    var pct = boot.querySelector('.boot-pct');
+    var name = title.getAttribute('data-text');
+    var timers = [];
+    var done = false;
+    var start = performance.now();
+    var lastScramble = 0;
+
+    try { sessionStorage.setItem('booted', '1'); } catch (e) {}
+
+    Array.prototype.forEach.call(lines, function (li, i) {
+      timers.push(setTimeout(function () { li.classList.add('is-on'); }, 200 + i * 260));
+    });
+
+    function tick(now) {
+      if (done) return;
+      var t = Math.min((now - start) / DURATION, 1);
+
+      // Ease-in-out with a little stutter, so it reads as "loading" rather than a tween.
+      var eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      var p = Math.round(eased * 100);
+      boot.style.setProperty('--p', p);
+      pct.textContent = ('00' + p).slice(-3) + '%';
+
+      // Decrypt the name left to right, re-rolling the unresolved letters every ~50ms.
+      if (now - lastScramble > 50 || t === 1) {
+        lastScramble = now;
+        var resolved = Math.floor(Math.min(t * 1.6, 1) * name.length);
+        var out = '';
+        for (var i = 0; i < name.length; i++) {
+          var ch = name.charAt(i);
+          out += (i < resolved || ch === ' ') ? ch : GLYPHS.charAt(Math.random() * GLYPHS.length | 0);
+        }
+        title.textContent = out;
+      }
+
+      if (t < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        boot.classList.add('is-granted');
+        timers.push(setTimeout(exit, HOLD));
+      }
+    }
+    requestAnimationFrame(tick);
+
+    function exit() {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (type) {
+        window.removeEventListener(type, exit);
+      });
+      boot.classList.add('is-out');
+      var finished = false;
+      function cleanup() {
+        if (finished) return;
+        finished = true;
+        root.classList.remove('booting');
+        boot.remove();
+      }
+      boot.addEventListener('animationend', function (e) {
+        if (e.target === boot && e.animationName === 'boot-crt-off') cleanup();
+      });
+      setTimeout(cleanup, 900);
+    }
+
+    ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (type) {
+      window.addEventListener(type, exit, { passive: true });
+    });
+  })();
+</script>

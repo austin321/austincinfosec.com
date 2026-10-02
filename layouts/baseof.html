@@ -2,6 +2,7 @@
 <html lang="{{ site.Language.Lang }}" data-theme="dark">
 {{ partial "head.html" . }}
 <body>
+  {{- if .IsHome }}{{ partial "boot.html" . }}{{ end }}
   <a class="skip-link" href="#main">Skip to content</a>
   {{ partial "header.html" . }}
   <main id="main">
