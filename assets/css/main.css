@@ -238,6 +238,7 @@ main { min-height: 60vh; padding-bottom: 5rem; }
 
 .hero::before {
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 230, 246, 0.07) 2px 3px);
   background: repeating-linear-gradient(
     to bottom,
     transparent 0 2px,
@@ -247,6 +248,7 @@ main { min-height: 60vh; padding-bottom: 5rem; }
 
 .hero-scan {
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(0, 230, 246, 0.16) 50%, transparent) no-repeat;
   background: linear-gradient(
     to bottom,
     transparent,
@@ -719,7 +721,12 @@ main { min-height: 60vh; padding-bottom: 5rem; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after {
+  /* Calm everything except the boot screen and the hero's scanline/glitch,
+     which are the site's signature. Many phones report reduced motion
+     whenever battery saver is on, which used to switch them off entirely. */
+  :not(.boot, .boot *, .hero-scan, .hero-title),
+  :not(.boot, .hero-title)::before,
+  :not(.boot, .hero-title)::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
@@ -727,10 +734,6 @@ main { min-height: 60vh; padding-bottom: 5rem; }
   .btn:hover, .card:hover, .tile:hover, .post-nav-link:hover, .social a:hover {
     transform: none;
   }
-
-  /* The blanket rule above collapses animations to a single 0.001ms run, which
-     would strand the glitch layers on whatever frame they land on. Remove them. */
-  .hero-title::before, .hero-title::after, .hero-scan { display: none; }
 }
 
 @media print {
@@ -847,6 +850,9 @@ main { min-height: 60vh; padding-bottom: 5rem; }
 
 .boot { display: none; }
 
+/* No scrolling the page behind the intro (mainly a phone concern). */
+html.booting, html.booting body { overflow: hidden; }
+
 html.booting .boot {
   --neon-cyan: #00e6f6;
   --neon-yellow: #fcee09;
@@ -858,6 +864,9 @@ html.booting .boot {
   --cut: 22px;
 
   position: fixed; inset: 0; z-index: 1000;
+  height: 100vh; height: 100dvh;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   display: grid; place-items: center;
   grid-template-columns: minmax(0, 1fr);
   padding: 16px;
@@ -920,6 +929,7 @@ html.booting .boot::after {
   position: relative; z-index: 1;
   width: min(620px, 100%);
   padding: 1px;
+  background: #0f6f7a;
   background: color-mix(in srgb, var(--neon-cyan) 45%, var(--boot-line));
   animation:
     boot-open 0.4s var(--ease) both,
@@ -1031,7 +1041,12 @@ html.booting .boot::after {
     var(--boot-dim) 6px 7px, transparent 7px 10px,
     var(--boot-dim) 10px 13px, transparent 13px 14px);
 }
-.boot-skip { margin-left: auto; color: #e3ebf4; animation: boot-pulse 1.2s steps(1) infinite; }
+.boot-skip { margin-left: auto; color: #e3ebf4; white-space: nowrap; animation: boot-pulse 1.2s steps(1) infinite; }
+.boot-skip-tap { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .boot-skip-key { display: none; }
+  .boot-skip-tap { display: inline; }
+}
 
 /* Exit: CRT switch-off. Squash to a bright line, pinch to a point, gone. */
 html.booting .boot.is-out { animation: boot-crt-off 0.55s cubic-bezier(0.7, 0, 0.3, 1) forwards; }

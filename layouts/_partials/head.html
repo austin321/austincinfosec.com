@@ -49,26 +49,26 @@
 
   <script>
     // Applied before first paint so the chosen theme never flashes.
+    // Dark by default; light only when the visitor has toggled it.
     (function () {
       try {
-        var saved = localStorage.getItem('theme');
-        var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-        document.documentElement.setAttribute('theme-src', saved ? 'user' : 'system');
-        document.documentElement.setAttribute('data-theme', saved || (prefersLight ? 'light' : 'dark'));
+        document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') === 'light' ? 'light' : 'dark');
       } catch (e) {}
     })();
   </script>
   {{- if .IsHome }}
   <script>
-    // Homepage boot screen: once per session, never with reduced motion.
-    // ?boot forces a replay. See _partials/boot.html.
+    // Homepage boot screen: plays on a fresh visit, then not again for 30
+    // minutes. A timestamp rather than a plain flag, because phones keep tabs
+    // (and their sessionStorage) alive for days. ?boot forces a replay.
+    // See _partials/boot.html.
     (function () {
       try {
         var force = /[?&]boot(=|&|$)/.test(location.search);
-        if (!force && (sessionStorage.getItem('booted') ||
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-        document.documentElement.classList.add('booting');
+        var last = +sessionStorage.getItem('booted') || 0;
+        if (!force && Date.now() - last < 30 * 60 * 1000) return;
       } catch (e) {}
+      document.documentElement.classList.add('booting');
     })();
   </script>
   {{- end }}

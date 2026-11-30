@@ -24,7 +24,7 @@
 </footer>
 
 <script>
-  // Theme toggle: persists the user's explicit choice, otherwise follows the OS.
+  // Theme toggle: dark by default, and the visitor's explicit choice persists.
   (function () {
     var root = document.documentElement;
     var btn = document.querySelector('.theme-toggle');
@@ -32,12 +32,7 @@
     btn.addEventListener('click', function () {
       var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
-      root.setAttribute('theme-src', 'user');
       try { localStorage.setItem('theme', next); } catch (e) {}
-    });
-    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (e) {
-      if (root.getAttribute('theme-src') === 'user') return;
-      root.setAttribute('data-theme', e.matches ? 'light' : 'dark');
     });
   })();
 </script>
